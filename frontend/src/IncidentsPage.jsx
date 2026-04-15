@@ -41,19 +41,26 @@ const IncidentsPage = ({ userRole }) => {
         const ws = new WebSocket('ws://localhost:8001/ws/alerts');
         ws.onmessage = (event) => {
             try {
-                const alert = JSON.parse(event.data);
-                const newIncident = {
-                    id: Date.now(),
-                    timestamp: alert.timestamp || new Date().toISOString(),
-                    camera_id: alert.camera_id || 'Webcam',
-                    type: alert.type || 'Suspicious Activity',
-                    severity: alert.severity || 'Medium',
-                    description: alert.description || alert.ai_summary || 'Activity detected',
-                    ai_summary: alert.ai_summary || '',
-                    confidence: alert.escalation_score || alert.confidence || 0.75,
-                    status: 'Active'
-                };
-                setIncidents(prev => [newIncident, ...prev]);
+                const data = JSON.parse(event.data);
+                if (data.msg_type === 'incident_update') {
+                    setIncidents(prev => prev.map(inc =>
+                        inc.id === data.id ? { ...inc, status: data.status } : inc
+                    ));
+                } else if (data.msg_type === 'incident' || data.type === 'Rapid Escalation') {
+                    const newIncident = {
+                        id: data.id || Date.now(),
+                        timestamp: data.timestamp || new Date().toISOString(),
+                        camera_id: data.camera_id || 'Webcam',
+                        type: data.type || 'Suspicious Activity',
+                        severity: data.severity || 'Medium',
+                        description: data.description || data.ai_summary || 'Activity detected',
+                        ai_summary: data.ai_summary || '',
+                        confidence: data.escalation_score || data.confidence || 0.75,
+                        status: 'Active',
+                        owner_id: data.owner_id || 'admin'
+                    };
+                    setIncidents(prev => [newIncident, ...prev]);
+                }
             } catch (e) { console.warn('WS Alert Parse Error', e); }
         };
         return () => ws.close();
@@ -81,8 +88,8 @@ const IncidentsPage = ({ userRole }) => {
                     <button
                         disabled={visibleIncidents.length === 0}
                         className={`px-6 py-3 rounded-2xl font-bold flex items-center gap-2 transition border border-white/5 ${visibleIncidents.length === 0
-                                ? 'bg-white/5 text-slate-600 cursor-not-allowed opacity-50'
-                                : 'bg-white/10 hover:bg-white/20 text-white shadow-lg'
+                            ? 'bg-white/5 text-slate-600 cursor-not-allowed opacity-50'
+                            : 'bg-white/10 hover:bg-white/20 text-white shadow-lg'
                             }`}
                     >
                         <Download size={18} /> Export Results
@@ -90,8 +97,8 @@ const IncidentsPage = ({ userRole }) => {
                     <button
                         disabled={visibleIncidents.length === 0}
                         className={`px-6 py-3 rounded-2xl font-bold flex items-center gap-2 transition shadow-lg ${visibleIncidents.length === 0
-                                ? 'bg-slate-800 text-slate-600 cursor-not-allowed opacity-50'
-                                : 'bg-primary hover:bg-primary/80 text-white shadow-primary/30'
+                            ? 'bg-slate-800 text-slate-600 cursor-not-allowed opacity-50'
+                            : 'bg-primary hover:bg-primary/80 text-white shadow-primary/30'
                             }`}
                     >
                         <Filter size={18} /> Filters
@@ -107,6 +114,7 @@ const IncidentsPage = ({ userRole }) => {
                             <th className="px-10 py-6">Identity / Type</th>
                             <th className="px-10 py-6">Source</th>
                             <th className="px-10 py-6">Confidence</th>
+                            {userRole === 'admin' && <th className="px-10 py-6">Operator</th>}
                             <th className="px-10 py-6">Timestamp</th>
                             <th className="px-10 py-6">Visibility</th>
                             {userRole === 'admin' && <th className="px-10 py-6 text-right">Admin</th>}
@@ -150,6 +158,13 @@ const IncidentsPage = ({ userRole }) => {
                                             <span className="text-primary font-bold text-xs font-mono">{Math.round((incident.confidence || 0) * 100)}%</span>
                                         </div>
                                     </td>
+                                    {userRole === 'admin' && (
+                                        <td className="px-10 py-8">
+                                            <span className="text-[10px] font-black uppercase text-slate-400 bg-white/5 px-3 py-1.5 rounded-lg border border-white/5">
+                                                ID: {incident.owner_id || 'SYSTEM'}
+                                            </span>
+                                        </td>
+                                    )}
                                     <td className="px-10 py-8 text-slate-500 text-sm font-medium">{formatDate(incident.timestamp)}</td>
                                     <td className="px-10 py-8">
                                         <span className={`text-[10px] font-black uppercase px-2 py-1 rounded ${incident.status === 'Hidden' ? 'bg-slate-800 text-slate-500' : 'bg-green-500/10 text-green-500'}`}>

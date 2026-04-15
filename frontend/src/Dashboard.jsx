@@ -56,6 +56,10 @@ const SurveillanceDashboard = () => {
                 const data = JSON.parse(event.data);
                 if (data.type === 'stats') {
                     setMotionScore(data.score);
+                } else if (data.msg_type === 'incident_update') {
+                    setIncidents(prev => prev.map(inc =>
+                        inc.id === data.id ? { ...inc, status: data.status } : inc
+                    ));
                 } else if (!data.type || data.type === 'Rapid Escalation') { // Actual incident object
                     setIncidents(prev => [data, ...prev].slice(0, 10));
                     setStats(prev => ({

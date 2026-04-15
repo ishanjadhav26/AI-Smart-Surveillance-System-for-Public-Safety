@@ -1,23 +1,7 @@
-# Python
+node_modules/
 __pycache__/
-*.py[cod]
-*$py.class
+*.db
+*.log
 venv/
 .env
-
-# JavaScript / Node
-node_modules/
-dist/
 .DS_Store
-
-# Logs
-*.log
-npm-debug.log*
-
-# Database
-*.db
-*.sqlite3
-
-# IDEs
-.vscode/
-.idea/
